@@ -147,7 +147,7 @@ class Core_Model_Directory
     public static function delete($src)
     {
         # TG-196, protect eventual path with spaces
-        exec("rm -Rf '{$src}'", $output);
+        exec('rm -Rf ' . escapeshellarg($src), $output);
     }
 
     /**
@@ -187,10 +187,10 @@ class Core_Model_Directory
         }
 
         if ($is_mac_os) {
-            exec("cp -R \"$src/\"* \"$dst\"", $output);
+            exec('cp -R ' . escapeshellarg($src . '/') . '* ' . escapeshellarg($dst), $output);
         } else {
-            exec("mkdir \"$dst\"", $output);
-            exec("cp -rH \"$src/\"* \"$dst\"", $output);
+            exec('mkdir ' . escapeshellarg($dst), $output);
+            exec('cp -rH ' . escapeshellarg($src . '/') . '* ' . escapeshellarg($dst), $output);
         }
 
     }
@@ -214,11 +214,11 @@ class Core_Model_Directory
         /**
          * @todo try multiple with local zip libraries, then exec ... etc
          */
-        exec("cd \"$source\"; zip --symlinks -r -9 \"$destination\" ./", $output);
+        exec('cd ' . escapeshellarg($source) . '; zip --symlinks -r -9 ' . escapeshellarg($destination) . ' ./', $output);
 
         // Backward compatibility for Zip < 3.0
         if (empty($output) AND !is_file($destination)) {
-            exec("cd \"$source\"; zip -r -y \"$destination\" ./", $output);
+            exec('cd ' . escapeshellarg($source) . '; zip -r -y ' . escapeshellarg($destination) . ' ./', $output);
         }
 
         return is_file($destination) ? $destination : null;
