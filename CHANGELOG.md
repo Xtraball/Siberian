@@ -2,6 +2,28 @@
 
 Notable changes to Siberian, newest first. Dates are `YYYY-MM-DD`. Longer notes live in `docs/`.
 
+## [5.1.26] 2026-12-28
+
+Four fixes on top of 5.1.25: two PHP 8 `TypeError`s that were live in production error telemetry, a pair of
+harmless-but-noisy warnings fired on every request by installs that never build every platform, and a SQL
+injection in the array-based `find()`/`findLast()` lookup path reported as a security advisory (SIBERIAN-2026-03,
+#1138). The update package is built against 5.1.25 (`lastversion`), the last published version. MAE and PE need
+no changes: none of the seven files touched across these four fixes is overridden by either edition (checked
+directly against both override trees).
+
+### Fixed
+
+- 2026-11-23 Core: `Zend_Db_Table_Rowset_Abstract::count()` no longer throws when a failed upstream fetch (a bad
+  FK, a corrupt row, a query that errored) hands the constructor `false` instead of rows - live in production
+  error telemetry since 5.1.13. (#1134)
+- 2026-11-23 Core: `Core_Controller_Default_Abstract::_sendJson()` no longer throws when `$payload` is a raw
+  string instead of an array, reachable through the deprecated `_sendHtml()`. (#1135)
+- 2026-11-27 Core: `Minify::replaceIndex()` skips a platform whose source was never built instead of warning on
+  every request forever, mirroring the guard already used for the neighbouring css/js steps. (#1136)
+- 2026-12-28 Security: `findByArray()`/`findLastByArray()`, and the Preview module's own copy of `findByArray()`,
+  now quote the array key as a column identifier before using it in the WHERE clause, closing a SQL injection
+  reachable from any array-shaped argument to `find()`/`findLast()`. (#1138, #1139)
+
 ## [5.1.25] 2026-11-21
 
 Three small fixes (a dead class reference, an unhelpful fatal, and an error-reporting gap) plus the Error / Take
