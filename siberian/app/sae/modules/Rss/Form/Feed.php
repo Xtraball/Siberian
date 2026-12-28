@@ -53,6 +53,31 @@ class Rss_Form_Feed extends Siberian_Form_Abstract
     }
 
     /**
+     * The server is about to fetch this URL itself (the "link" field, tested right after this call, then
+     * fetched again on every mobile client view): reject it here, at save time, with a normal validation
+     * error, if it resolves to a private or internal address. See \Siberian\Net\SafeUrl for why the resolved
+     * address is what counts, never the text that was typed.
+     *
+     * @param array $data
+     * @return bool
+     */
+    public function isValid($data)
+    {
+        $valid = parent::isValid($data);
+
+        if ($valid && isset($data["link"])) {
+            try {
+                \Siberian\Net\SafeUrl::assertSafeForServerFetch($data["link"]);
+            } catch (\Exception $e) {
+                $this->getElement("link")->addError($e->getMessage());
+                $valid = false;
+            }
+        }
+
+        return $valid;
+    }
+
+    /**
      * @param $feedId
      */
     public function setFeedId($feedId)

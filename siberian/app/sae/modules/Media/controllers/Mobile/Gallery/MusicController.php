@@ -137,6 +137,11 @@ class Media_Mobile_Gallery_MusicController extends Application_Controller_Mobile
                 $album = new Media_Model_Gallery_Music_Album();
                 $album->find($album_id);
                 if($album->getType() == 'podcast') {
+                    /** The server is about to fetch this URL itself, on every mobile client view of this album,
+                     * not only when it was first saved: reject anything resolving to a private/internal address
+                     * (SSRF). See \Siberian\Net\SafeUrl for why. */
+                    \Siberian\Net\SafeUrl::assertSafeForServerFetch($album->getPodcastUrl());
+
                     $podcast_xml = simplexml_load_file($album->getPodcastUrl());
                     $podcast = $podcast_xml->channel;
                     $album_tracks = array();

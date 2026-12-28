@@ -9,6 +9,10 @@ class Media_Model_Gallery_Music_Type_Podcast extends Core_Model_Default {
 
     public function parse() {
 
+        /** The server is about to fetch this URL itself (search, save, and every later mobile client fetch):
+         * reject anything resolving to a private/internal address (SSRF). See \Siberian\Net\SafeUrl for why. */
+        \Siberian\Net\SafeUrl::assertSafeForServerFetch($this->getFeedUrl());
+
         $feed = Zend_Feed_Reader::import($this->getFeedUrl());
 
         $image_uri = null;

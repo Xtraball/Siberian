@@ -6,6 +6,11 @@ abstract class Rss_Model_Feed_Abstract extends Core_Model_Default {
 
     protected function _parse() {
 
+        /** The server is about to fetch this URL itself: reject anything resolving to a private/internal
+         * address (SSRF), on every fetch (save-time and every later mobile client fetch alike), not only
+         * when the feed was first saved. See \Siberian\Net\SafeUrl for why. */
+        \Siberian\Net\SafeUrl::assertSafeForServerFetch($this->getLink());
+
         $feed = Zend_Feed_Reader::import($this->getLink());
         $this->_news = new Core_Model_Default(array(
             'title'        => $feed->getTitle(),
