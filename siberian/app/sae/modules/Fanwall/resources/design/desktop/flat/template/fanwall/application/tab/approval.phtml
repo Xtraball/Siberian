@@ -45,7 +45,7 @@ $appName = $application->getName();
                                            href="<?php echo __path("/customer/application/edit/", [
                                                "customer_id" => $approval->getCustomerId()
                                            ]); ?>">
-                                            #<?php echo $approval->getcustomerId() ?> - <i><?php echo $approval->getFirstname() . " " . $approval->getLastname(); ?></i>
+                                            #<?php echo $approval->getcustomerId() ?> - <i><?php echo htmlspecialchars($approval->getFirstname() . " " . $approval->getLastname(), ENT_QUOTES, 'UTF-8'); ?></i>
                                         </a>
                                     <?php else: ?>
                                         <b><?php echo $appName; ?></b> <i>(<?php echo p__("fanwall", "App") ?>)</i>
