@@ -9,6 +9,32 @@ use Siberian\Layout;
 class Customer_Mobile_AccountController extends Application_Controller_Mobile_Default
 {
     /**
+     * The only columns of the `customer` table a customer may set about themselves through
+     * savepostAction()'s raw POST body (registration and profile-update both go through this
+     * single action). Everything else on the row - can_access_locked_features (premium/locked
+     * feature gate), is_active, is_deleted, app_id (tenant isolation), gdpr_token, session_uuid,
+     * image/is_custom_image (set only via the dedicated social-picture path below, never from
+     * raw POST), customer_id/id (handled separately, see below) - must never be reachable from
+     * client input; those are set internally or by an administrator. `phone` and `language` are
+     * real schema columns but have no getter/setter or UI anywhere in this app, so they are left
+     * out too (nothing legitimate ever sends them).
+     *
+     * @var string[]
+     */
+    const ALLOWED_PROFILE_FIELDS = [
+        'civility',
+        'firstname',
+        'lastname',
+        'nickname',
+        'mobile',
+        'birthdate',
+        'email',
+        'show_in_social_gaming',
+        'communication_agreement',
+        'privacy_policy',
+    ];
+
+    /**
      *
      */
     public function viewAction()
@@ -241,7 +267,16 @@ class Customer_Mobile_AccountController extends Application_Controller_Mobile_De
                     $datas['show_in_social_gaming'] = 0;
                 }
 
-                $customer->setData($datas);
+                // Mass-assignment guard: $datas is the raw POST body. Only forward the fields a
+                // customer is actually allowed to set about themselves; `id`, privileged flags
+                // (can_access_locked_features, is_active, is_deleted, app_id, gdpr_token,
+                // session_uuid, ...) and anything else outside the whitelist are dropped here
+                // rather than reaching the model. $datas itself stays untouched for the rest of
+                // this method (confirm_password, confirm_email, old_password, referer, id, ...
+                // are all still read from it below).
+                $allowedDatas = array_intersect_key($datas, array_flip(self::ALLOWED_PROFILE_FIELDS));
+
+                $customer->setData($allowedDatas);
                 $customer->setData('password', $password);
 
                 if(isset($datas['id']) AND $datas['id'] != $this->getSession()->getCustomer()->getId()) {

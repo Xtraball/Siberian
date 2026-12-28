@@ -406,6 +406,16 @@ abstract class Core_Model_Default_Abstract extends \__polyfill_mixed
     /**
      * If $key is a string, replace corresponding data[$key] with $value
      * If $key is an array, replace ALL data EXCEPT "id" with $key.
+     *
+     * Mass-assignment risk: when $key is an array, every entry in it is trusted and written to
+     * $_data as-is - only "id" gets any protection, and only when one was already loaded. A
+     * caller that passes a raw request body (e.g. $this->getRequest()->getPost()) straight
+     * through is handing every column of the underlying row to the client, including columns no
+     * form ever exposes. This base method is shared by many models and intentionally stays a
+     * dumb setter; the whitelist belongs at the call site, close to whatever the real, model-
+     * specific list of client-settable fields is (see
+     * Customer_Mobile_AccountController::ALLOWED_PROFILE_FIELDS for an example).
+     *
      * @param array|string $key
      * @param mixed $value
      * @return $this
