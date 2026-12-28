@@ -295,8 +295,11 @@ abstract class Core_Model_Default_Abstract extends \__polyfill_mixed
         }
 
         $select = $db->select();
-        foreach ($key_values as $key => $value) {
-            $select->where("`{$key}` = ?", $value); # key are protected with ``
+        // Backtick-wrapping $key here was not real identifier quoting: a key containing a literal
+        // backtick (e.g. forwarded from a request array) breaks out of it. quoteIdentifier(), via
+        // buildEqualityWhere() (#1139), escapes the identifier properly instead.
+        foreach (Core_Model_Db_Table::buildEqualityWhere($db->getAdapter(), $key_values) as $fragment) {
+            $select->where($fragment);
         }
 
         $result = $db->fetchRow($select);

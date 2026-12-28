@@ -101,7 +101,17 @@ class Admin_Model_Db_Table_Admin extends Core_Model_Db_Table
         $select->joinLeft(['pa' => $this->_name], 'a.parent_id = pa.admin_id', ['parent_firstname' => 'pa.firstname', 'parent_lastname' => 'pa.lastname']);
 
         foreach ($filters as $fKey => $fValue) {
-            $select->where($fKey, $fValue);
+            if (stripos($fKey, '?') !== false) {
+                // $fKey is a caller-supplied raw SQL template (e.g. a multi-column LIKE search),
+                // not a column name: same shape as the other findAll()-style methods, leave as-is.
+                $select->where($fKey, $fValue);
+            } else {
+                // $fKey is a plain column name here. Zend_Db_Select::_where() only binds $fValue
+                // when $fKey contains a "?": with a plain key it used $fKey 100% verbatim as the
+                // WHERE clause and silently dropped $fValue, with zero escaping. Quote $fKey as an
+                // identifier and bind $fValue properly, same hardening as buildEqualityWhere() (#1139).
+                $select->where(current(self::buildEqualityWhere($this->_db, [$fKey => $fValue])));
+            }
         }
 
         if ($order !== null) {
