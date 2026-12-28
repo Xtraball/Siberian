@@ -21,7 +21,8 @@ class Catalog_Model_Db_Table_Product_Group_Option_Value extends Core_Model_Db_Ta
             foreach($values as $quote => $value) {
                 if($quote instanceof Zend_Db_Expr) $where[] = $quote;
                 else if(stripos($quote, '?') !== false) $where[] = $this->_db->quoteInto($quote, $value);
-                else $where[] = $this->_db->quoteInto($quote . ' = ?', $value);
+                // $quote is a plain column name here: quote it as an identifier (buildEqualityWhere(), #1139).
+                else $where[] = current(self::buildEqualityWhere($this->_db, [$quote => $value]));
             }
         }
         if(!empty($where)) $select->where(join(' AND ', $where));

@@ -65,7 +65,8 @@ class Application_Model_Db_Table_Option_Value extends Core_Model_Db_Table
             foreach ($values as $quote => $value) {
                 if ($value instanceof Zend_Db_Expr) $select->where($value);
                 else if (stripos($quote, '?') !== false) $select->where($this->_db->quoteInto($quote, $value));
-                else $where[] = $select->where($this->_db->quoteInto($quote . ' = ?', $value));
+                // $quote is a plain column name here: quote it as an identifier (buildEqualityWhere(), #1139).
+                else $select->where(current(self::buildEqualityWhere($this->_db, [$quote => $value])));
             }
         }
 
@@ -201,7 +202,8 @@ class Application_Model_Db_Table_Option_Value extends Core_Model_Db_Table
             foreach ($values as $quote => $value) {
                 if ($value instanceof Zend_Db_Expr) $where[] = $value;
                 else if (stripos($quote, '?') !== false) $where[] = $this->_db->quoteInto($quote, $value);
-                else $where[] = $this->_db->quoteInto($quote . ' = ?', $value);
+                // $quote is a plain column name here: quote it as an identifier (buildEqualityWhere(), #1139).
+                else $where[] = current(self::buildEqualityWhere($this->_db, [$quote => $value]));
             }
         }
         if (empty($where)) $where = null;

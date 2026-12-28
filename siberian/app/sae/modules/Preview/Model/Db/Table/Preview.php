@@ -64,12 +64,11 @@ class Preview_Model_Db_Table_Preview extends Core_Model_Db_Table
         $offset = null;
 
         if (!empty($values)) {
-            foreach ($values as $quote => $value) {
-                if (is_array($value))
-                    $where[] = $this->_db->quoteInto($quote . ' IN (?)', $value);
-                else
-                    $where[] = $this->_db->quoteInto($quote . ' = ?', $value);
-            }
+            // Same injection point as this class's own findByArray() override (and the parent's
+            // findByArray()/findLastByArray(), #1139): $quote must be quoted as an identifier, not
+            // concatenated raw. buildEqualityWhere() already handles both the array (IN) and scalar
+            // (=) cases this loop used to build by hand.
+            $where = self::buildEqualityWhere($this->_db, $values);
             $where = implode_polyfill(' AND ', $where);
         }
         if (empty($where)) {

@@ -249,7 +249,9 @@ class Core_Model_Db_Table extends Zend_Db_Table_Abstract
                 } else if (stripos($quote, '?') !== false) {
                     $where[] = $this->_db->quoteInto($quote, $value);
                 } else {
-                    $where[] = $this->_db->quoteInto($quote . ' = ?', $value);
+                    // $quote is a plain column name here, not a caller-supplied SQL template: quote it as
+                    // an identifier via buildEqualityWhere(), same hardening as findByArray() (#1139).
+                    $where[] = current(self::buildEqualityWhere($this->_db, [$quote => $value]));
                 }
             }
         }
@@ -289,7 +291,8 @@ class Core_Model_Db_Table extends Zend_Db_Table_Abstract
             $where = [];
             foreach ($filters as $quote => $value) {
                 if (stripos($quote, '?') !== false) $where[] = $this->_db->quoteInto($quote, $value);
-                else $where[] = $this->_db->quoteInto($quote . ' = ?', $value);
+                // $quote is a plain column name here: quote it as an identifier (buildEqualityWhere(), #1139).
+                else $where[] = current(self::buildEqualityWhere($this->_db, [$quote => $value]));
             }
 
             if (empty($where)) $where = null;
@@ -314,7 +317,8 @@ class Core_Model_Db_Table extends Zend_Db_Table_Abstract
         if (!empty($values)) {
             foreach ($values as $quote => $value) {
                 if (stripos($quote, '?') !== false) $where[] = $this->_db->quoteInto($quote, $value);
-                else $where[] = $this->_db->quoteInto($quote . ' = ?', $value);
+                // $quote is a plain column name here: quote it as an identifier (buildEqualityWhere(), #1139).
+                else $where[] = current(self::buildEqualityWhere($this->_db, [$quote => $value]));
             }
         }
 
