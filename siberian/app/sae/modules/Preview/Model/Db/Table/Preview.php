@@ -22,14 +22,9 @@ class Preview_Model_Db_Table_Preview extends Core_Model_Db_Table
     public function findByArray($values)
     {
 
-        $where = [];
-        foreach ($values as $field => $value) {
-            if (is_array($value))
-                $where[] = $this->_db->quoteInto($field . ' IN (?)', $value);
-            else
-                $where[] = $this->_db->quoteInto($field . ' = ?', $value);
-        }
-        $where = join(' AND ', $where);
+        // Same injection point as Core_Model_Db_Table::findByArray(), which this overrides: see
+        // buildEqualityWhere()'s own comment for why the array KEY must be quoted too.
+        $where = join(' AND ', self::buildEqualityWhere($this->_db, $values));
 
         $select = $this->select()
             ->from(['aop' => $this->_name])

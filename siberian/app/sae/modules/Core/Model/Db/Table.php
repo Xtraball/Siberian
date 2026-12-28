@@ -147,19 +147,45 @@ class Core_Model_Db_Table extends Zend_Db_Table_Abstract
     }
 
     /**
+     * Builds one `field = ?` / `field IN (?)` WHERE fragment per array entry, quoting the array
+     * KEY as a column identifier before concatenating it.
+     *
+     * findByArray()/findLastByArray() (and the Preview module's own override of findByArray())
+     * used to concatenate $field raw: quoteInto() only ever escapes the bound $value, never the
+     * column-name position. Core_Model_Default_Abstract::find() forwards any array argument
+     * straight to findByArray(), and PHP parses a bracketed query param like
+     * `product_id[(SQL)]=1` into exactly that array shape, so an unquoted $field was a SQL
+     * injection reachable from request data (SIBERIAN-2026-03). quoteIdentifier() is the same
+     * safe quoting findById()/findByField() already use for the same purpose.
+     *
+     * Pulled out as its own method, rather than inlined in each of the three call sites, so it has
+     * one direct unit test instead of three copies of the same fix drifting apart.
+     *
+     * @param Zend_Db_Adapter_Abstract $db
+     * @param array $values
+     * @return array
+     */
+    public static function buildEqualityWhere($db, array $values)
+    {
+        $where = [];
+        foreach ($values as $field => $value) {
+            $quotedField = $db->quoteIdentifier($field);
+            if (is_array($value)) {
+                $where[] = $db->quoteInto($quotedField . ' IN (?)', $value);
+            } else {
+                $where[] = $db->quoteInto($quotedField . ' = ?', $value);
+            }
+        }
+        return $where;
+    }
+
+    /**
      * @param $values
      * @return null|Zend_Db_Table_Row_Abstract
      */
     public function findByArray($values)
     {
-        $where = [];
-        foreach ($values as $field => $value) {
-            if (is_array($value))
-                $where[] = $this->_db->quoteInto($field . ' IN (?)', $value);
-            else
-                $where[] = $this->_db->quoteInto($field . ' = ?', $value);
-        }
-        $where = join(' AND ', $where);
+        $where = join(' AND ', self::buildEqualityWhere($this->_db, $values));
         return $this->fetchRow($where);
     }
 
@@ -188,16 +214,10 @@ class Core_Model_Db_Table extends Zend_Db_Table_Abstract
      */
     public function findLastByArray($values)
     {
-        $where = [];
         $order = [];
         $primaryKey = $this->_getPrimaryKey();
 
-        foreach ($values as $field => $value) {
-            if (is_array($value))
-                $where[] = $this->_db->quoteInto($field . ' IN (?)', $value);
-            else
-                $where[] = $this->_db->quoteInto($field . ' = ?', $value);
-        }
+        $where = self::buildEqualityWhere($this->_db, $values);
 
         if (!empty($where)) {
             $where = join(' AND ', $where);
