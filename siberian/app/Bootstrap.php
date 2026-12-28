@@ -80,6 +80,7 @@ class Bootstrap extends Zend_Application_Bootstrap_Bootstrap
         // include Stubs
         require_once \Core_Model_Directory::getBasePathTo('/lib/vendor/autoload.php');
         require_once \Core_Model_Directory::getBasePathTo('/lib/Siberian/Pure.php');
+        require_once \Core_Model_Directory::getBasePathTo('/lib/Siberian/PasswordHashing.php');
         require_once \Core_Model_Directory::getBasePathTo('/lib/Siberian/Stubs.php');
 
         // Then load class aliases

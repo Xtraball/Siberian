@@ -42,6 +42,7 @@ $siberian = dirname(__DIR__, 3) . '/siberian';
 $modules = $siberian . '/app/sae/modules';
 
 require_once $siberian . '/lib/Siberian/Pure.php';
+require_once $siberian . '/lib/Siberian/PasswordHashing.php';
 require_once $modules . '/Admin/Model/Admin/Abstract.php';
 require_once $modules . '/Backoffice/Model/User.php';
 require_once $modules . '/Customer/Model/Customer.php';
