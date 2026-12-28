@@ -79,9 +79,46 @@ class Acl_Model_Acl extends Core_Model_Default
                 sprintf("%s/%s/*", $resource["module"], $resource["controller"]),
                 sprintf("%s/%s/%s", $resource["module"], $resource["controller"], $resource["action"]),
             ];
-            //TEMP : bypassing ACL for cms feature because of inbox dependencies
-            if (in_array("cms/application_page/editpost", $resources)) return true;
-            if (in_array("cms/application_page/addblock", $resources)) return true;
+
+            // `cms/application_page/{editpost,addblock}` is a save endpoint shared by
+            // several features, not just "Custom Page" (the only one whose ACL resource
+            // is actually wired to `cms/application_page/*`): e.g. "Places" reuses this
+            // very same controller/template to save its own content
+            // (Places_ApplicationController::loadformAction() renders
+            // `cms/application/page/edit.phtml`, whose form posts back here), and other
+            // features/modules are known to depend on it the same way. A role without
+            // "Custom Page" access but with the other feature's access would therefore be
+            // wrongly denied here under a plain role-ACL check. Resolve the feature that
+            // actually owns the $value_id being edited instead, and defer to that
+            // feature's own ACL resource ("feature_<code>", same convention as
+            // Application_Model_Application_Abstract::isFeatureAllowed()) rather than
+            // unconditionally allowing *every* role regardless of permissions, which is
+            // what the previous "//TEMP" bypass did for nearly a decade.
+            if (in_array("cms/application_page/editpost", $resources, true)
+                || in_array("cms/application_page/addblock", $resources, true)
+            ) {
+                $owningFeatureCode = null;
+
+                if (!empty($value_id)) {
+                    $optionValue = new Application_Model_Option_Value();
+                    $optionValue->find($value_id);
+
+                    if ($optionValue->getId() && $optionValue->getOptionId()) {
+                        $owningOption = new Application_Model_Option();
+                        $owningOption->find($optionValue->getOptionId());
+
+                        if ($owningOption->getId()) {
+                            $owningFeatureCode = $owningOption->getCode();
+                        }
+                    }
+                }
+
+                // No resolvable owning feature: fail closed instead of allowing everyone.
+                return $owningFeatureCode !== null
+                    ? $this->isAllowed('feature_' . $owningFeatureCode)
+                    : false;
+            }
+
             $resource = null;
         } else {
             $resources = [$resource];
