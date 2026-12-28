@@ -979,7 +979,7 @@ function set_password_object($object, string $password, int $min_length = 9, $pa
             "Password should be at least %s characters in length and should include at least one upper case letter, one number, and one special character.", $min_length));
     }
 
-    $object->setData($password_column, encrypt_password($password));
+    $object->setData($password_column, hash_password_secure($password));
 
     return $object;
 }
