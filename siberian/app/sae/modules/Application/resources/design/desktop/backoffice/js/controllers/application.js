@@ -12,7 +12,7 @@ App.config(function($routeProvider) {
     });
 
 }).controller("ApplicationViewController", function($scope, $location, $timeout, $routeParams, Header,
-                                                    Application, Url, FileUploader, Label) {
+                                                    Application, Url, FileUploader, Label, Admin) {
 
     $scope.header = new Header();
     $scope.header.button.left.is_visible = false;
@@ -86,6 +86,10 @@ App.config(function($routeProvider) {
                 $scope.licenseType = response.result.type;
             }
         });
+
+    $scope.impersonateAdmin = function (adminId) {
+        Admin.impersonate(adminId);
+    };
 
     $scope.removeAppAdmin = function (appId, adminId) {
         if (!window.confirm($scope.confirm_message_delete_admin)) {

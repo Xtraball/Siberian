@@ -69,6 +69,31 @@ App.factory('Admin', function($http, Url, DataLoader) {
         });
     };
 
+    /**
+     * loginasAction() only accepts POST (see Admin_Backoffice_ListController::loginasAction()) and answers with
+     * a server-side redirect that establishes the impersonated session, so this can't go through $http like the
+     * other calls above: an XHR response can't navigate the browser. Build & submit a real hidden form instead,
+     * targeting a new tab the same way the old GET link used to (target="_blank" works on <form> just like <a>).
+     */
+    factory.impersonate = function(admin_id) {
+
+        var form = document.createElement('form');
+        form.method = 'POST';
+        form.action = Url.get("admin/backoffice_list/loginas");
+        form.target = '_blank';
+        form.style.display = 'none';
+
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'admin_id';
+        input.value = admin_id;
+        form.appendChild(input);
+
+        document.body.appendChild(form);
+        form.submit();
+        document.body.removeChild(form);
+    };
+
     factory.setApplication = function(admin_id, application) {
 
         var data = {

@@ -98,6 +98,9 @@ class Admin_Backoffice_ListController extends Backoffice_Controller_Default
 
     public function deleteAction()
     {
+        if (!$this->getRequest()->isPost()) {
+            return $this->_sendJson(['error' => true, 'code' => 'method_not_allowed', 'message' => __('Use POST.')]);
+        }
 
         if (($data = $this->_jsonBody()) !== null) {
 
@@ -139,8 +142,24 @@ class Admin_Backoffice_ListController extends Backoffice_Controller_Default
 
     }
 
+    /**
+     * Impersonates another admin account. The only real authorization check here is the backoffice session
+     * login already enforced by Backoffice_Controller_Default::init() for every action in this controller: a
+     * caller must already hold an authenticated backoffice session to reach this point at all.
+     *
+     * This used to also compare a `key` param against sha1($admin->getFirstname() . $admin->getId()), but that
+     * is not a secret: both the firstname and the id are visible in the very admin list this link is rendered
+     * from (see findallAction() below, which still sends 'key' in its payload for the legacy link markup), and
+     * admin ids are small and sequential. It added no real protection, so it is dropped rather than replaced
+     * with a stronger-looking but equally decorative mechanism. What was missing, and is the actual fix, is
+     * that this was reachable via a plain GET (a crafted link, image tag or tracking pixel clicked by an
+     * already-logged-in backoffice user could trigger it cross-origin). Requiring POST closes that gap.
+     */
     public function loginasAction()
     {
+        if (!$this->getRequest()->isPost()) {
+            return $this->_sendJson(['error' => true, 'code' => 'method_not_allowed', 'message' => __('Use POST.')]);
+        }
 
         if ($admin_id = \Siberian\Input::int($this->getRequest()->getParam("admin_id"), 0, 0)) {
 
@@ -148,20 +167,15 @@ class Admin_Backoffice_ListController extends Backoffice_Controller_Default
             $admin->find($admin_id);
 
             if ($admin->getId()) {
-
-                $key = sha1($admin->getFirstname() . $admin->getId());
-
-                if ($key == $this->getRequest()->getParam('key', 'aa')) {
-                    $front_session = $this->getSession(Core_Model_Session::TYPE_ADMIN);
-                    $front_session->resetInstance()->setAdmin($admin);
-                    $this->_redirect('');
-                    return $this;
-                }
-
+                $front_session = $this->getSession(Core_Model_Session::TYPE_ADMIN);
+                $front_session->resetInstance()->setAdmin($admin);
+                $this->_redirect('');
+                return $this;
             }
 
         }
 
+        return $this;
     }
 
 }

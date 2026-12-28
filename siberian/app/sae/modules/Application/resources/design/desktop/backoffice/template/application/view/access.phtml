@@ -122,8 +122,8 @@ use Siberian\Version;
                         <td>{{ admin.firstname }} {{ admin.lastname }}</td>
                         <td>{{ admin.email }}</td>
                         <td class="text-right">
-                            <a href="<?php echo $this->getUrl("admin/backoffice_list/loginas"); ?>/key/{{ admin.key }}/admin_id/{{ admin.admin_id }}"
-                               target="_blank"
+                            <a href="javascript:void(0);"
+                               ng-click="impersonateAdmin(admin.admin_id)"
                                class="btn btn-sm btn-info"><?php echo __('IMPERSONATE') ?></a>
                             <a href="<?php echo $this->getUrl("application/backoffice_view_acl"); ?>/app_id/{{ application.app_id }}/admin_id/{{ admin.admin_id }}"
                                class="btn btn-sm btn-primary"><?php echo __('EDIT') ?></a>
