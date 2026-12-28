@@ -31,6 +31,10 @@
  */
 require_once dirname(__DIR__) . '/db/bootstrap.php';
 
+// Normally set by Core_Controller_Default_Abstract once an app's theme is known; the "flat" theme is the one every
+// template touched by this fix (cms/application/page/edit.phtml, places/application/edit.phtml) is loaded from.
+defined('DESIGN_CODE') || define('DESIGN_CODE', 'flat');
+
 $siberian = dirname(__DIR__, 3) . '/siberian';
 
 $schemas = [
