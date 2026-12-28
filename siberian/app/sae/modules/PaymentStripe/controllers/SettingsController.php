@@ -25,6 +25,10 @@ class PaymentStripe_SettingsController extends Application_Controller_Default
     {
         try {
             $request = $this->getRequest();
+            if (!$request->isPost()) {
+                throw new Exception(__("This action requires a POST request."));
+            }
+
             $application = $this->getApplication();
             $appId = $application->getId();
             $form = new FormSettings();

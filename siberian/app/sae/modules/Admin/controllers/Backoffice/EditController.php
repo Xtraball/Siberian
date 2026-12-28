@@ -56,6 +56,14 @@ class Admin_Backoffice_EditController extends Backoffice_Controller_Default
     public function saveAction()
     {
 
+        if (!$this->getRequest()->isPost()) {
+            $this->_sendJson([
+                'error' => 1,
+                'message' => __('This action requires a POST request.'),
+            ]);
+            return;
+        }
+
         if (($data = $this->_jsonBody()) !== null) {
 
             try {
