@@ -81,8 +81,21 @@ class Core_Model_Lib_Uploader extends Core_Model_Default
 
     public function savecrop($params = []) {
 
+        // file, dest_folder and new_name all come from the request (most callers pass the raw
+        // POST straight through) and were once used verbatim in path concatenation, letting a
+        // crafted "../" value read or write outside the intended directory. file and new_name
+        // are filename-shaped: basename() keeps only the name. dest_folder is a directory that
+        // may not exist yet (mkdir() below creates it), so it is resolved lexically and checked
+        // against the real path of the only two places crops legitimately land: the temp
+        // directory, and the images tree (see Application_Model_Application::getBaseImagePath()
+        // and friends) -- see \Siberian\SafePath::dir().
         $temp = Core_Model_Directory::getTmpDirectory(true).'/';
-        $file = $temp.$params['file'];
+
+        $fileName = \Siberian\SafePath::baseName($params['file'] ?? null);
+        if ($fileName === null) {
+            throw new Exception(__('Invalid file.'));
+        }
+        $file = $temp.$fileName;
 
         $source_width = $params['source_width'];
         $source_height = $params['source_height'];
@@ -92,9 +105,20 @@ class Core_Model_Lib_Uploader extends Core_Model_Default
         $targ_h = $params['output_height'];
         $quality = !empty($params['quality']) ? $params['quality'] : 90;
 
+        $imagesBase = Core_Model_Directory::getBasePathTo('/images').'/';
+        if (!is_dir($temp)) {
+            mkdir($temp, 0777, true);
+        }
+        if (!is_dir($imagesBase)) {
+            mkdir($imagesBase, 0777, true);
+        }
+
         $folder = $temp;
-        if(isset($params['dest_folder'])) {
-            $folder = $params['dest_folder'];
+        if (isset($params['dest_folder'])) {
+            $folder = \Siberian\SafePath::dir($params['dest_folder'], [$temp, $imagesBase]);
+            if ($folder === null) {
+                throw new Exception(__('Invalid destination folder.'));
+            }
         }
 
         if (!is_dir($folder)) {
@@ -126,7 +150,7 @@ class Core_Model_Lib_Uploader extends Core_Model_Default
 
         $new_name = uniqid().'.'.$params['ext'];
         if(isset($params['new_name'])) {
-            $new_name = $params['new_name'];
+            $new_name = \Siberian\SafePath::baseName($params['new_name']) ?? $new_name;
         }
         if(in_array($params['ext'], array('jpg', 'jpeg'))) {
             imagejpeg($dest, $folder.$new_name, $quality);
