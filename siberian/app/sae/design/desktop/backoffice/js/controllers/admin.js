@@ -41,6 +41,10 @@ App.config(function($routeProvider) {
         by: true
     };
 
+    $scope.impersonateAdmin = function(admin) {
+        Admin.impersonate(admin.id);
+    };
+
     $scope.deleteAdmin = function(admin) {
 
         if(confirm(Label.admin.confirm_deletion)) {

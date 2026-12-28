@@ -67,8 +67,8 @@
                     style="white-space: normal;">
                     <a href="<?php echo $this->getUrl("admin/backoffice_edit"); ?>/admin_id/{{ admin.id }}"
                        class="btn btn-sm btn-primary"><?php echo __('EDIT') ?></a>
-                    <a href="<?php echo $this->getUrl("admin/backoffice_list/loginas"); ?>/key/{{ admin.key }}/admin_id/{{ admin.id }}"
-                       target="_blank"
+                    <a href="javascript:void(0);"
+                       ng-click="impersonateAdmin(admin)"
                        class="btn btn-sm btn-info"><?php echo __('IMPERSONATE') ?></a>
                     <a href="javascript:void(0);"
                        ng-click="deleteAdmin(admin)"
