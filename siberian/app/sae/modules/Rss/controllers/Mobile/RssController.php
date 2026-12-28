@@ -64,6 +64,11 @@ class Rss_Mobile_RssController extends Application_Controller_Mobile_Default
                         $subtitle = "";
                         $thumbnail = "";
 
+                        /** The server is about to fetch this URL itself, on every mobile client fetch, not only
+                         * when it was first saved: reject anything resolving to a private/internal address
+                         * (SSRF). See \Siberian\Net\SafeUrl for why. Caught below, this feed is just skipped. */
+                        \Siberian\Net\SafeUrl::assertSafeForServerFetch($feed->getLink());
+
                         $feedIo = \FeedIo\Factory::create()->getFeedIo();
                         $result = $feedIo->read($feed->getLink());
 
@@ -174,6 +179,11 @@ class Rss_Mobile_RssController extends Application_Controller_Mobile_Default
                 foreach ($feeds as $feed) {
 
                     try {
+                        /** The server is about to fetch this URL itself, on every mobile client fetch, not only
+                         * when it was first saved: reject anything resolving to a private/internal address
+                         * (SSRF). See \Siberian\Net\SafeUrl for why. Caught below, this feed is just skipped. */
+                        \Siberian\Net\SafeUrl::assertSafeForServerFetch($feed->getLink());
+
                         $feedIo = \FeedIo\Factory::create()->getFeedIo();
                         $result = $feedIo->read($feed->getLink());
 
@@ -296,6 +306,11 @@ class Rss_Mobile_RssController extends Application_Controller_Mobile_Default
                 if (!$feed->getId()) {
                     throw new Exception(p__("rss", "This feed doesn't exists."));
                 }
+
+                /** The server is about to fetch this URL itself, on every mobile client fetch, not only when it
+                 * was first saved: reject anything resolving to a private/internal address (SSRF). See
+                 * \Siberian\Net\SafeUrl for why. */
+                \Siberian\Net\SafeUrl::assertSafeForServerFetch($feed->getLink());
 
                 $feedIo = \FeedIo\Factory::create()->getFeedIo();
                 $result = $feedIo->read($feed->getLink());
