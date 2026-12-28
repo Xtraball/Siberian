@@ -462,6 +462,15 @@ class Bootstrap extends Zend_Application_Bootstrap_Bootstrap
         }
 
         Zend_Session::setOptions($_config);
+
+        // CSRF hardening: Secure is only turned on when this request actually arrived over HTTPS, not
+        // hardcoded, because forcing it unconditionally would stop the browser sending the cookie at all on an
+        // HTTP-only install (login would simply break, not just lose a hardening attribute). SameSite=Lax still
+        // blocks the classic cross-site POST while letting a top-level redirect back from a payment gateway
+        // keep the session. session.cookie_samesite is a native ini directive since PHP 7.3, so ini_set() here
+        // (before the session starts) is enough; Zend_Session::setOptions() above doesn't know that key yet.
+        ini_set('session.cookie_secure', $this->_request->isSecure() ? '1' : '0');
+        ini_set('session.cookie_samesite', 'Lax');
     }
 
     /**
