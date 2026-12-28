@@ -89,7 +89,7 @@
             folder.root_category_id = this.root;
             this.processEvents();
             this.open = 'options';
-            var param_category = '<?php  echo $this->getRequest()->getParam('category_id'); ?>';
+            var param_category = <?php echo json_encode((string) $this->getRequest()->getParam('category_id', '')); ?>;
             var current_category = this.root;
             var option_value = '<?php echo $current_option->getId() ?>';
             if(param_category != '' && param_category != 'default') {
