@@ -965,6 +965,39 @@ function encrypt_password(string $password): string
 }
 
 /**
+ * Current password hashing scheme (salted, adaptive cost): use this for every new or changed password.
+ * Replaces encrypt_password()/sha1() as the "set password" scheme for Admin, Backoffice and Customer accounts;
+ * encrypt_password() is left in place only because stored data or other code may still reference it by name.
+ *
+ * @param string $password
+ * @return string
+ */
+function hash_password_secure(string $password): string
+{
+    return password_hash($password, PASSWORD_DEFAULT);
+}
+
+/**
+ * Verifies a password against a stored hash in either scheme: the legacy unsalted sha1 (exactly 40 lowercase hex
+ * characters, the unmistakable shape of encrypt_password()'s output) or the current password_hash() format.
+ * Constant-time in both branches (hash_equals()/password_verify()) so a correct guess cannot be timed out of a
+ * partial match. Callers that verify a login should, on a true result where $storedHash was the legacy shape,
+ * re-save the record with hash_password_secure($password) so the account transparently upgrades off sha1.
+ *
+ * @param string $password
+ * @param string $storedHash
+ * @return bool
+ */
+function verify_password_secure(string $password, string $storedHash): bool
+{
+    if (preg_match('/^[a-f0-9]{40}$/', $storedHash) === 1) {
+        return hash_equals(sha1($password), $storedHash);
+    }
+
+    return password_verify($password, $storedHash);
+}
+
+/**
  * @param $object
  * @param string $password
  * @param int $min_length
@@ -979,7 +1012,7 @@ function set_password_object($object, string $password, int $min_length = 9, $pa
             "Password should be at least %s characters in length and should include at least one upper case letter, one number, and one special character.", $min_length));
     }
 
-    $object->setData($password_column, encrypt_password($password));
+    $object->setData($password_column, hash_password_secure($password));
 
     return $object;
 }

@@ -223,7 +223,7 @@ class Customer_Model_Customer extends Core_Model_Default
      */
     public function authenticate($password)
     {
-        return $this->_checkPassword($password, $this->getPassword());
+        return $this->_checkPassword($password, (string) $this->getPassword());
     }
 
     /**
@@ -384,7 +384,7 @@ class Customer_Model_Customer extends Core_Model_Default
      */
     public function isSamePassword($password)
     {
-        return $this->getPassword() === $this->_encrypt($password);
+        return verify_password_secure((string) $password, (string) $this->getPassword());
     }
 
     /**
@@ -395,7 +395,7 @@ class Customer_Model_Customer extends Core_Model_Default
     public function setPassword($password)
     {
         if (strlen($password) < 6) throw new Exception($this->_('The password must be at least 6 characters'));
-        $this->setData('password', $this->_encrypt($password));
+        $this->setData('password', hash_password_secure($password));
         return $this;
     }
 
@@ -496,7 +496,17 @@ class Customer_Model_Customer extends Core_Model_Default
      */
     private function _checkPassword($password, $hash)
     {
-        return $this->_encrypt($password) === $hash;
+        $storedHash = (string) $hash;
+
+        if (!verify_password_secure((string) $password, $storedHash)) {
+            return false;
+        }
+
+        if (preg_match('/^[a-f0-9]{40}$/', $storedHash) === 1) {
+            $this->_rehashIfLegacy($password);
+        }
+
+        return true;
     }
 
     /**
@@ -506,6 +516,24 @@ class Customer_Model_Customer extends Core_Model_Default
     private function _encrypt($password)
     {
         return sha1($password);
+    }
+
+    /**
+     * Legacy sha1 hashes (encrypt_password()) are rehashed to hash_password_secure() the moment they are confirmed
+     * correct, so a customer stays logged in indefinitely on their existing password while the stored hash
+     * transparently upgrades off sha1 on their next successful login. Never done from a raw SQL update: it goes
+     * through the model's own save() so timestamps/validation/events still run.
+     *
+     * @param string $password
+     */
+    private function _rehashIfLegacy($password)
+    {
+        try {
+            $this->setData('password', hash_password_secure($password));
+            $this->save();
+        } catch (\Throwable $e) {
+            // Best-effort upgrade: a failure here must never turn an already-successful login into a failed one.
+        }
     }
 
     /**
