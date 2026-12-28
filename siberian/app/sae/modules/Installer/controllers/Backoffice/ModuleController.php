@@ -256,7 +256,11 @@ class Installer_Backoffice_ModuleController extends Backoffice_Controller_Defaul
     {
         if ($file = $this->getRequest()->getParam("file")) {
             try {
-                $filename = base64_decode($file);
+                // The caller only ever gets this value back from our own base64_encode() (see
+                // _getPackageDetails()), but it is still an untrusted request parameter: basename() strips
+                // any directory component (including a `../` one) so the file can never resolve outside
+                // the tmp directory below.
+                $filename = basename(base64_decode($file));
                 $file = Core_Model_Directory::getTmpDirectory(true) . "/$filename";
 
                 if (!file_exists($file)) {
@@ -289,7 +293,9 @@ class Installer_Backoffice_ModuleController extends Backoffice_Controller_Defaul
 
             try {
 
-                $filename = base64_decode($file);
+                // See checkpermissionsAction(): basename() keeps the file inside the tmp directory,
+                // a `../`-laden value decoded from the request can never escape it.
+                $filename = basename(base64_decode($file));
                 $file = Core_Model_Directory::getTmpDirectory(true) . "/$filename";
 
                 if (!file_exists($file)) {

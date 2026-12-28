@@ -1,6 +1,7 @@
 <?php
 
 use Siberian\File;
+use Siberian\SafePath;
 
 /**
  * Class Installer_Model_Installer_Module_Parser
@@ -58,10 +59,21 @@ class Installer_Model_Installer_Module_Parser extends Core_Model_Default
      */
     public function setFile($file)
     {
-        $this->_tmp_file = $file;
+        $baseTmp = tmp(true);
+
+        // The source package itself has to stay inside the tmp directory: a caller is not trusted to have
+        // already removed a `../` component from it (see the Installer path-traversal fix). The check below,
+        // kept as-is, only re-contains the *extraction* directory derived from this file's basename, which a
+        // `../`-laden $file bypasses entirely since pathinfo()['filename'] never sees the traversal. SafePath
+        // resolves the real path of $file itself and checks it against $baseTmp.
+        $realFile = SafePath::file($file, [$baseTmp]);
+        if ($realFile === null) {
+            throw new \Siberian\Exception(__("#19-100 The file %s is not inside the tmp directory %s.", (string) $file, $baseTmp));
+        }
+
+        $this->_tmp_file = $realFile;
         $infos = pathinfo($this->_tmp_file);
         $this->_module_name = $infos['filename'];
-        $baseTmp = tmp(true);
         $this->_tmp_directory = filter_path($baseTmp . '/' . $this->_module_name);
 
         // Ensure the path is really inside the tmp directory $baseTmp
