@@ -977,7 +977,10 @@ class Application_Customization_FeaturesController extends Application_Controlle
             } else {
 
                 $tmp = Core_Model_Directory::getTmpDirectory(true);
-                $tmp_path = $tmp . "/" . $_FILES['files']['name'][0];
+                // Sanitize the client-supplied filename: strip any directory
+                // components/traversal before it is used to build a path.
+                $uploaded_filename = basename($_FILES['files']['name'][0]);
+                $tmp_path = $tmp . "/" . $uploaded_filename;
                 if (!rename($_FILES['files']['tmp_name'][0], $tmp_path)) {
                     throw new Exception("#486-02: Unable to write file.");
                 } else {
